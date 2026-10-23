@@ -5,7 +5,8 @@ from .methods.gompertz_fit import GompertzFit
 from .methods.weighted_polynomial_fit import WeightedPolynomialFit
 from .methods.weighted_gompertz_fit import WeightedGompertzFit
 from .methods.weighted_spline_fit import WeightedSplineFit
-from .sampler.monte_carlo_fit import MonteCarloFit
+from .wrapper.monte_carlo_fit import MonteCarloFit
+from .wrapper.ensemble_fit import EnsembleFit
 
 __all__ = [
     "FitStrategy",
@@ -15,5 +16,6 @@ __all__ = [
     "WeightedPolynomialFit",
     "WeightedGompertzFit",
     "WeightedSplineFit",
-    "MonteCarloFit"
+    "MonteCarloFit",
+    "EnsembleFit"
 ]
