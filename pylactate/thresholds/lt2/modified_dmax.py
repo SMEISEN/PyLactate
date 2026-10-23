@@ -12,7 +12,7 @@ from pylactate.thresholds.base import (
     LT2Method,
 )
 from pylactate.thresholds.lt1.baseline05 import (
-    Baseline05LT1Method,
+    Baseline05Method,
 )
 
 
@@ -37,7 +37,7 @@ class ModifiedDmaxMethod(LT2Method):
         self.lt1_method = (
             lt1_method
             if lt1_method is not None
-            else Baseline05LT1Method()
+            else Baseline05Method()
         )
 
     def calculate(

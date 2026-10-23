@@ -1,3 +1,4 @@
+from __future__ import annotations
 from abc import ABC, abstractmethod
 
 import numpy as np
@@ -9,10 +10,6 @@ from pylactate.analysis.results import (
 )
 from pylactate.model.enums import ThresholdType
 
-
-class ThresholdMethod(ABC):
-
-    threshold_type: ThresholdType
 
 class ThresholdMethod(ABC):
 
@@ -101,3 +98,109 @@ class LT2Method(ThresholdMethod, ABC):
     """
 
     threshold_type = ThresholdType.LT2
+
+
+class ConsensusMethod(ThresholdMethod):
+    """
+    Konsens-Methode für beliebige Thresholds.
+
+    Berechnet mehrere Threshold-Methoden und verwendet
+    den Median der Ergebnisse als Konsenswert.
+
+    Funktioniert sowohl für LT1 als auch LT2.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        threshold_type: ThresholdType,
+        methods: list[ThresholdMethod],
+    ) -> None:
+
+        if not methods:
+            raise ValueError(
+                "Mindestens eine Threshold-Methode "
+                "muss angegeben werden."
+            )
+
+        for method in methods:
+
+            if (
+                method.threshold_type
+                != threshold_type
+            ):
+                raise ValueError(
+                    "Alle Methoden müssen denselben "
+                    "ThresholdType besitzen."
+                )
+
+        self.name = name
+        self.threshold_type = threshold_type
+        self.methods = methods
+
+    def calculate(
+        self,
+        context: AnalysisContext,
+        fit_result: FitResult,
+    ) -> ThresholdResult:
+
+        results = [
+            method.calculate(
+                context,
+                fit_result,
+            )
+            for method in self.methods
+        ]
+
+        loads = np.array(
+            [
+                result.load
+                for result in results
+            ],
+            dtype=float,
+        )
+
+        lactates = np.array(
+            [
+                result.lactate
+                for result in results
+            ],
+            dtype=float,
+        )
+
+        heart_rates = np.array(
+            [
+                result.heart_rate
+                for result in results
+                if result.heart_rate is not None
+            ],
+            dtype=float,
+        )
+
+        load = float(
+            np.median(loads)
+        )
+
+        lactate = float(
+            np.median(lactates)
+        )
+
+        heart_rate = (
+            float(
+                np.median(
+                    heart_rates
+                )
+            )
+            if len(heart_rates) > 0
+            else None
+        )
+
+        result = self.create_result(
+            context=context,
+            load=load,
+            lactate=lactate,
+        )
+
+        result.heart_rate = heart_rate
+
+        return result

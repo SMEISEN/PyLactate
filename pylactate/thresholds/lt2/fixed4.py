@@ -10,7 +10,7 @@ from pylactate.analysis.results import (
 from pylactate.thresholds.base import LT2Method
 
 
-class Fixed4LT2Method(LT2Method):
+class Fixed4Method(LT2Method):
 
     name = "Fixed 4 mmol/l"
 

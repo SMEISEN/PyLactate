@@ -1,11 +1,13 @@
 from .dickhuth import DickhuthMethod
-from .dmax import DmaxLT2Method
-from .fixed4 import Fixed4LT2Method
+from .dmax import DmaxMethod
+from .fixed4 import Fixed4Method
 from .modified_dmax import ModifiedDmaxMethod
+from .consensus import ConsensusLT2Method
 
 __all__ = [
     "DickhuthMethod",
-    "DmaxLT2Method",
-    "Fixed4LT2Method",
-    "ModifiedDmaxMethod"
+    "DmaxMethod",
+    "Fixed4Method",
+    "ModifiedDmaxMethod",
+    "ConsensusLT2Method"
 ]

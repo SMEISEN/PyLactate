@@ -10,7 +10,7 @@ from pylactate.analysis.results import (
 from pylactate.thresholds.base import LT2Method
 
 
-class DmaxLT2Method(LT2Method):
+class DmaxMethod(LT2Method):
 
     name = "Dmax"
 

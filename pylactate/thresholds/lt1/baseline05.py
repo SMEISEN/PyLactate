@@ -11,7 +11,7 @@ from pylactate.model.enums import PointClass
 from pylactate.thresholds.base import LT1Method
 
 
-class Baseline05LT1Method(LT1Method):
+class Baseline05Method(LT1Method):
 
     name = "Baseline + 0.5 mmol/l"
 
