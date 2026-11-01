@@ -8,7 +8,7 @@ from pylactate.fitting.base import FitStrategy
 
 from pylactate.fitting.methods.polynomial_fit import PolynomialFit
 from pylactate.fitting.methods.cubicspline_fit import CubicSplineFit
-from pylactate.fitting.methods.gompertz_fit import GompertzFit
+from pylactate.fitting.methods.pchip_fit import PchipFit
 
 
 class EnsembleFit(FitStrategy):
@@ -31,7 +31,7 @@ class EnsembleFit(FitStrategy):
                 PolynomialFit(
                     degree=3,
                 ),
-                GompertzFit()
+                PchipFit()
             ]
         )
 
