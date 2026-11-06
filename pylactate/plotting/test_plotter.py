@@ -25,12 +25,44 @@ class TestPlotter:
             )
         )
 
-        x = [m.load for m in measurements]
+        x: list[float] = []
+        y: list[float] = []
+        point_colors: list[str] = []
 
-        y = [
-            m.record.lactate_value
-            for m in measurements
-        ]
+        for measurement in measurements:
+
+            lactate = (
+                measurement.record.lactate_value
+            )
+
+            color = "tab:blue"
+
+            if isinstance(lactate, str):
+
+                value = lactate.lower()
+
+                if "low" in value:
+                    lactate = 0.5
+                    color = "gray"
+
+                elif "high" in value:
+                    lactate = 10.0
+                    color = "gray"
+
+                else:
+                    continue
+
+            x.append(
+                measurement.load
+            )
+
+            y.append(
+                float(lactate)
+            )
+
+            point_colors.append(
+                color
+            )
 
         load_unit = (
             measurements[0].load_unit
@@ -79,7 +111,7 @@ class TestPlotter:
         ax.scatter(
             x,
             y,
-            color="tab:blue",
+            c=point_colors,
             s=50,
             label="Messpunkte",
             zorder=5,

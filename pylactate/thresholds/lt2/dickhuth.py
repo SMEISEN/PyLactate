@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import numpy as np
+
 from pylactate.analysis.context import AnalysisContext
 from pylactate.analysis.results import (
     FitResult,
@@ -35,6 +37,7 @@ class DickhuthMethod(LT2Method):
         self,
         lt1_method: LT1Method | None = None,
     ) -> None:
+        super().__init__()
 
         self.lt1_method = (
             lt1_method
@@ -46,7 +49,7 @@ class DickhuthMethod(LT2Method):
         self,
         context: AnalysisContext,
         fit_result: FitResult,
-    ) -> ThresholdResult:
+    ) -> ThresholdResult | None:
 
         lt1_result = (
             self.lt1_method.calculate(
@@ -60,10 +63,20 @@ class DickhuthMethod(LT2Method):
             + 1.5
         )
 
+        lt1_idx = int(
+            np.argmin(
+                np.abs(
+                    fit_result.x_dense
+                    - lt1_result.load
+                )
+            )
+        )
+
         load, lactate = first_crossing(
             fit_result.x_dense,
             fit_result.y_dense,
             target,
+            start_idx=lt1_idx,
         )
 
         return self.create_result(

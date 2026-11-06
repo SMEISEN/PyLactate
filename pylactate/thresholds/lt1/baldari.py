@@ -21,6 +21,9 @@ class BaldariMethod(LT1Method):
 
     name = "Baldari"
 
+    def __init__(self):
+        super().__init__()
+
     def calculate(
         self,
         context: AnalysisContext,

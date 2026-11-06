@@ -65,10 +65,26 @@ class AnalysisSession:
         test: LactateTest,
     ) -> "AnalysisSession":
 
+        classification_map = {
+            "Ld": PointClass.LOAD,
+            "PrL": PointClass.PRELOAD,
+            "AFL": PointClass.AFTERLOAD,
+        }
+
         measurements = [
             MeasurementReview(
                 record=record,
-                point_class=PointClass.LOAD,
+                point_class=classification_map.get(
+                    record.measurement_type,
+                    PointClass.LOAD,
+                ),
+                included_in_fit=(
+                    record.measurement_type == "Ld"
+                    and not any(
+                        marker in str(record.lactate_value).lower()
+                        for marker in ("low", "high")
+                    )
+                ),
             )
             for record in test.records
         ]

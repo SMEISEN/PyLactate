@@ -23,7 +23,7 @@ class MeasurementRecord:
     load: float
     load_unit: str
 
-    lactate_value: float
+    lactate_value: float | str
 
     heart_rate: int
 

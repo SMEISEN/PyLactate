@@ -14,6 +14,9 @@ class Fixed4Method(LT2Method):
 
     name = "Fixed 4 mmol/l"
 
+    def __init__(self):
+        super().__init__()
+
     def calculate(
         self,
         context: AnalysisContext,

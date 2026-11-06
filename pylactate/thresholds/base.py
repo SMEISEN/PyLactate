@@ -8,12 +8,29 @@ from pylactate.analysis.results import (
     FitResult,
     ThresholdResult,
 )
+from pylactate.analysis.selector import MeasurementSelector
 from pylactate.model.enums import ThresholdType
+from pylactate.model.session import MeasurementReview
 
 
 class ThresholdMethod(ABC):
 
     threshold_type: ThresholdType
+
+    def __init__(self):
+        self.selector = MeasurementSelector()
+
+    def get_fit_measurements(
+        self,
+        context: AnalysisContext,
+    ) -> list[MeasurementReview]:
+        """
+        Liefert die für den Fit zulässigen Messpunkte.
+        """
+
+        return self.selector.get_fit_measurements(
+            context.session
+        )
 
     def create_result(
         self,
@@ -43,7 +60,7 @@ class ThresholdMethod(ABC):
         """
 
         measurements = sorted(
-            context.session.measurements,
+            self.get_fit_measurements(context),
             key=lambda m: m.load,
         )
 
@@ -91,6 +108,9 @@ class LT1Method(ThresholdMethod, ABC):
 
     threshold_type = ThresholdType.LT1
 
+    def __init__(self):
+        super().__init__()
+
 
 class LT2Method(ThresholdMethod, ABC):
     """
@@ -98,6 +118,9 @@ class LT2Method(ThresholdMethod, ABC):
     """
 
     threshold_type = ThresholdType.LT2
+
+    def __init__(self):
+        super().__init__()
 
 
 class ConsensusMethod(ThresholdMethod):
@@ -116,6 +139,7 @@ class ConsensusMethod(ThresholdMethod):
         threshold_type: ThresholdType,
         methods: list[ThresholdMethod],
     ) -> None:
+        super().__init__()
 
         if not methods:
             raise ValueError(

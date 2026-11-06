@@ -21,6 +21,9 @@ class Fixed2Method(LT1Method):
 
     name = "Fixed 2 mmol/l"
 
+    def __init__(self):
+        super().__init__()
+
     def calculate(
         self,
         context: AnalysisContext,

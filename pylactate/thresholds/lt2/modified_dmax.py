@@ -34,6 +34,8 @@ class ModifiedDmaxMethod(LT2Method):
         self,
         lt1_method: LT1Method | None = None,
     ) -> None:
+        super().__init__()
+
         self.lt1_method = (
             lt1_method
             if lt1_method is not None

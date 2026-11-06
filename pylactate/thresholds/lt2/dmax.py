@@ -14,6 +14,9 @@ class DmaxMethod(LT2Method):
 
     name = "Dmax"
 
+    def __init__(self):
+        super().__init__()
+
     def calculate(
         self,
         context: AnalysisContext,

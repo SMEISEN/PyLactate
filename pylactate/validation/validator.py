@@ -71,7 +71,13 @@ class TestValidator:
                     )
                 )
 
-            if record.lactate_value < 0:
+            lactate = record.lactate_value
+
+            if isinstance(lactate, str):
+                if lactate.lower() in {"low", "high"}:
+                    continue
+
+            if lactate < 0:
                 issues.append(
                     ValidationIssue(
                         severity="ERROR",

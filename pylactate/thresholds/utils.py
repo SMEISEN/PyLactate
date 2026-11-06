@@ -10,13 +10,16 @@ def first_crossing(
     x_dense: np.ndarray,
     y_dense: np.ndarray,
     target: float,
+    start_idx: int = 0,
 ) -> tuple[float, float]:
     """
     Liefert die erste Stelle, an der die Kurve
     einen Zielwert überschreitet.
     """
 
-    indices = np.where(y_dense >= target)[0]
+    indices = np.where(
+        y_dense[start_idx:] >= target
+    )[0]
 
     if len(indices) == 0:
         raise ValueError(
@@ -24,7 +27,7 @@ def first_crossing(
             "wurde nicht erreicht."
         )
 
-    idx = int(indices[0])
+    idx = start_idx + int(indices[0])
 
     return (
         float(x_dense[idx]),

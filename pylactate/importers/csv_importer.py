@@ -1,4 +1,5 @@
-from datetime import datetime
+from cmath import isnan
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -28,9 +29,12 @@ class CsvImporter:
     @staticmethod
     def _to_float(
         value: str | float | None,
-    ) -> float | None:
+    ) -> float | str | None:
 
         if value is None:
+            return None
+
+        if isinstance(value, float) and isnan(value):
             return None
 
         value = str(value).strip()
@@ -38,7 +42,40 @@ class CsvImporter:
         if value == "":
             return None
 
+        if "Low" in value or "High" in value:
+            return value
+
         return float(value.replace(",", "."))
+
+    @staticmethod
+    def _to_timedelta(
+        value: str | timedelta | None,
+    ) -> timedelta | None:
+
+
+        if value is None:
+            return None
+    
+        if isinstance(value, float) and isnan(value):
+            return None
+
+        if isinstance(value, timedelta):
+            return value
+
+        value = str(value).strip()
+
+        if value == "":
+            return None
+
+        # Entfernt optionale Suffixe wie "(PC)"
+        time_part = value.split()[0]
+
+        hours, minutes = map(int, time_part.split(":"))
+
+        return timedelta(
+            hours=hours,
+            minutes=minutes,
+        )
 
     def load(
         self,
@@ -80,7 +117,7 @@ class CsvImporter:
                     date=date_obj,
                     time=time_obj,
                     test_type=row["Test type"],
-                    step_length=self._to_float(
+                    step_length=self._to_timedelta(
                         row["Step length"]
                     ),
                     load=self._to_float(

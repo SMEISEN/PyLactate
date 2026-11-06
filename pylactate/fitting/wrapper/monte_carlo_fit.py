@@ -73,7 +73,7 @@ class MonteCarloFit(FitStrategy):
             simulated_measurements = []
 
             for measurement in (
-                context.session.measurements
+                self.get_fit_measurements(context)
             ):
 
                 value = (
