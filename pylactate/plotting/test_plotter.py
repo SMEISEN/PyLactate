@@ -6,7 +6,7 @@ import numpy as np
 from pylactate.analysis.context import AnalysisContext
 from pylactate.analysis.results import FitAnalysis
 from pylactate.analysis.selector import MeasurementSelector
-from pylactate.model.enums import ThresholdType
+from pylactate.model.enums import ThresholdType, PointClass
 
 
 class TestPlotter:
@@ -25,9 +25,24 @@ class TestPlotter:
             )
         )
 
-        x: list[float] = []
-        y: list[float] = []
-        point_colors: list[str] = []
+        fit_min = float(
+            analysis.fit_result.x_dense[0]
+        )
+
+        fit_max = float(
+            analysis.fit_result.x_dense[-1]
+        )
+
+        preload_offset = (
+            fit_max - fit_min
+        ) * 0.05
+
+
+        fit_x = []
+        fit_y = []
+
+        excluded_x = []
+        excluded_y = []
 
         for measurement in measurements:
 
@@ -35,7 +50,24 @@ class TestPlotter:
                 measurement.record.lactate_value
             )
 
-            color = "tab:blue"
+            load = measurement.load
+
+            if (
+                measurement.point_class
+                == PointClass.PRELOAD
+            ):
+                load = (
+                    fit_min
+                    - preload_offset
+                )
+
+            is_excluded = (
+                measurement.point_class in {
+                    PointClass.PRELOAD,
+                    PointClass.AFTERLOAD,
+                    PointClass.FALSE,
+                }
+            )
 
             if isinstance(lactate, str):
 
@@ -43,26 +75,24 @@ class TestPlotter:
 
                 if "low" in value:
                     lactate = 0.5
-                    color = "gray"
+                    is_excluded = True
 
                 elif "high" in value:
                     lactate = 10.0
-                    color = "gray"
+                    is_excluded = True
 
                 else:
                     continue
 
-            x.append(
-                measurement.load
-            )
+            if is_excluded:
 
-            y.append(
-                float(lactate)
-            )
+                excluded_x.append(load)
+                excluded_y.append(float(lactate))
 
-            point_colors.append(
-                color
-            )
+            else:
+
+                fit_x.append(load)
+                fit_y.append(float(lactate))
 
         load_unit = (
             measurements[0].load_unit
@@ -109,11 +139,21 @@ class TestPlotter:
 
         # Messpunkte
         ax.scatter(
-            x,
-            y,
-            c=point_colors,
+            fit_x,
+            fit_y,
+            color="tab:blue",
             s=50,
-            label="Messpunkte",
+            label="Messpunkte (Fit)",
+            zorder=5,
+        )
+
+        # Nicht berücksichtigt
+        ax.scatter(
+            excluded_x,
+            excluded_y,
+            color="gray",
+            s=50,
+            label="Preload / Low / High",
             zorder=5,
         )
 
@@ -302,12 +342,6 @@ class TestPlotter:
         # Pace-Achse nur für km/h
         if load_unit.lower() == "km/h":
 
-            # Achse auf tatsächlichen Messbereich begrenzen
-            ax.set_xlim(
-                min(x),
-                max(x),
-            )
-
             def kmh_to_pace(
                 speed,
             ):
@@ -397,6 +431,24 @@ class TestPlotter:
 
         unique = dict(
             zip(labels, handles)
+        )
+
+        # Achse auf tatsächlichen Messbereich begrenzen
+        x_min = float(
+            fit_result.x_dense[0]
+        )
+
+        x_max = float(
+            fit_result.x_dense[-1]
+        )
+
+        padding = (
+            x_max - x_min
+        ) * 0.05
+
+        ax.set_xlim(
+            x_min - padding,
+            x_max + padding,
         )
 
         ax.legend(
