@@ -6,6 +6,7 @@ from .weighted_gompertz_fit import WeightedGompertzFit
 from .weighted_spline_fit import WeightedSplineFit
 from .pchip_fit import PchipFit
 from .exponential_fit import ExponentialFit
+from .logistic_fit import LogisticFit
 
 __all__ = [
     "FitStrategy",
@@ -16,5 +17,6 @@ __all__ = [
     "WeightedGompertzFit",
     "WeightedSplineFit",
     "PchipFit",
-    "ExponentialFit"
+    "ExponentialFit",
+    "LogisticFit",
 ]
