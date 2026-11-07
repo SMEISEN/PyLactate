@@ -150,15 +150,25 @@ class Analyzer:
                 thresholds[threshold_type],
             ):
 
-                simulated_results = [
-                    method.calculate(
-                        context,
-                        simulation_fit,
+                simulated_results = []
+
+                for simulation_fit in fit_result.simulation_results:
+
+                    try:
+                        result = method.calculate(
+                            context,
+                            simulation_fit,
+                        )
+
+                    except ValueError:
+                        continue
+
+                    simulated_results.append(
+                        result
                     )
-                    for simulation_fit in (
-                        fit_result.simulation_results
-                    )
-                ]
+
+                if not simulated_results:
+                    continue
 
                 loads = np.array(
                     [
@@ -166,12 +176,18 @@ class Analyzer:
                         for result in simulated_results
                     ]
                 )
+                threshold_result.simulated_loads = (
+                    loads.tolist()
+                )
 
                 lactates = np.array(
                     [
                         result.lactate
                         for result in simulated_results
                     ]
+                )
+                threshold_result.simulated_lactates = (
+                    lactates.tolist()
                 )
 
                 heart_rates = np.array(
@@ -182,6 +198,10 @@ class Analyzer:
                         is not None
                     ]
                 )
+                if len(heart_rates) > 0:
+                    threshold_result.simulated_heart_rates = (
+                        heart_rates.tolist()
+                    )
 
                 threshold_result.load_std = float(
                     np.std(loads)

@@ -8,6 +8,7 @@ from pylactate.analysis.results import (
     ThresholdResult,
 )
 from pylactate.thresholds.base import LT2Method
+from pylactate.thresholds.utils import first_crossing
 
 
 class Fixed4Method(LT2Method):
@@ -23,19 +24,21 @@ class Fixed4Method(LT2Method):
         fit_result: FitResult,
     ) -> ThresholdResult:
 
-        indices = np.where(
-            fit_result.y_dense >= 4.0
-        )[0]
-
-        if len(indices) == 0:
-            raise ValueError(
-                "4 mmol/l wurde nicht erreicht."
+        minimum_idx = int(
+            np.argmin(
+                fit_result.y_dense
             )
+        )
 
-        idx = int(indices[0])
+        load, lactate = first_crossing(
+            fit_result.x_dense,
+            fit_result.y_dense,
+            4.0,
+            start_idx=minimum_idx,
+        )
 
         return self.create_result(
             context=context,
-            load=float(fit_result.x_dense[idx]),
-            lactate=float(fit_result.y_dense[idx]),
+            load=load,
+            lactate=lactate,
         )

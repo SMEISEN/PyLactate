@@ -31,6 +31,10 @@ class ThresholdResult:
     heart_rate_ci_lower: float | None = None
     heart_rate_ci_upper: float | None = None
 
+    simulated_loads: list[float] | None = None
+    simulated_lactates: list[float] | None = None
+    simulated_heart_rates: list[float] | None = None
+
 
 @dataclass(slots=True)
 class FitResult:
@@ -84,3 +88,14 @@ class TestAnalysis:
     fit_analyses: list[FitAnalysis]
 
     selected_fit: FitAnalysis
+
+
+@dataclass(slots=True)
+class ThresholdComparisonResult:
+    thresholds: list[ThresholdResult]
+
+
+@dataclass(slots=True)
+class ComparisonResult:
+    lt1: ThresholdComparisonResult
+    lt2: ThresholdComparisonResult
