@@ -6,6 +6,7 @@ from .methods.weighted_polynomial_fit import WeightedPolynomialFit
 from .methods.weighted_gompertz_fit import WeightedGompertzFit
 from .methods.weighted_spline_fit import WeightedSplineFit
 from .methods.pchip_fit import PchipFit
+from .methods.exponential_fit import ExponentialFit
 from .wrapper.monte_carlo_fit import MonteCarloFit
 from .wrapper.ensemble_fit import EnsembleFit
 
@@ -18,6 +19,7 @@ __all__ = [
     "WeightedGompertzFit",
     "WeightedSplineFit",
     "PchipFit",
+    "ExponentialFit",
     "MonteCarloFit",
     "EnsembleFit"
 ]

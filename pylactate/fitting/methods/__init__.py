@@ -5,6 +5,7 @@ from .weighted_polynomial_fit import WeightedPolynomialFit
 from .weighted_gompertz_fit import WeightedGompertzFit
 from .weighted_spline_fit import WeightedSplineFit
 from .pchip_fit import PchipFit
+from .exponential_fit import ExponentialFit
 
 __all__ = [
     "FitStrategy",
@@ -14,5 +15,6 @@ __all__ = [
     "WeightedPolynomialFit",
     "WeightedGompertzFit",
     "WeightedSplineFit",
-    "PchipFit"
+    "PchipFit",
+    "ExponentialFit"
 ]
