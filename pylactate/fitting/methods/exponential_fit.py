@@ -7,25 +7,54 @@ from pylactate.analysis.results import FitResult
 from pylactate.analysis.selector import MeasurementSelector
 from pylactate.fitting.base import FitStrategy
 from pylactate.fitting.models.exponential import exponential
+from pylactate.model.enums import PointClass
 
 
 class ExponentialFit(FitStrategy):
-    """
-    Exponentieller Fit:
-
-        y = a * exp(b * x)
-    """
 
     def __init__(
         self,
+        use_offset: bool = True,
+        offset_from_preload: bool = False,
+        offset_from_first_fit_value: bool = False,
         extrapolation_factor: float = 0.2,
     ) -> None:
-
         super().__init__(
-            extrapolation_factor=extrapolation_factor,
+            extrapolation_factor=extrapolation_factor
         )
 
-        self.name = "Exponential"
+        selected_offsets = sum([
+            offset_from_preload,
+            offset_from_first_fit_value,
+        ])
+
+        if selected_offsets > 1:
+            raise ValueError(
+                "Nur eine feste Offset-Quelle darf gewählt werden."
+            )
+
+        self.use_offset = use_offset
+        self.offset_from_preload = (
+            offset_from_preload
+        )
+        self.offset_from_first_fit_value = (
+            offset_from_first_fit_value
+        )
+
+        if offset_from_preload:
+            self.name = (
+                "Exponential (Preload Offset)"
+            )
+        elif offset_from_first_fit_value:
+            self.name = (
+                "Exponential (First Fit Offset)"
+            )
+        elif use_offset:
+            self.name = (
+                "Exponential (Fitted Offset)"
+            )
+        else:
+            self.name = "Exponential"
 
     def fit(
         self,
@@ -60,34 +89,36 @@ class ExponentialFit(FitStrategy):
             dtype=float,
         )
 
-        if len(x) == 0:
-            raise ValueError(
-                "Keine Messpunkte für den Fit vorhanden."
+        fixed_offset = None
+
+        if self.offset_from_preload:
+
+            preloads = [
+                m
+                for m in context.session.measurements
+                if m.point_class == PointClass.PRELOAD
+            ]
+
+            if not preloads:
+                raise ValueError(
+                    "Kein Preload-Messpunkt vorhanden."
+                )
+
+            fixed_offset = float(
+                preloads[0].record.lactate_value
             )
 
-        if np.isnan(x).any():
-            raise ValueError(
-                "Laststufen enthalten NaN-Werte."
-            )
+        elif self.offset_from_first_fit_value:
 
-        if np.isnan(y).any():
-            raise ValueError(
-                "Laktatwerte enthalten NaN-Werte."
-            )
-
-        if np.isinf(x).any():
-            raise ValueError(
-                "Laststufen enthalten unendliche Werte."
-            )
-
-        if np.isinf(y).any():
-            raise ValueError(
-                "Laktatwerte enthalten unendliche Werte."
+            fixed_offset = float(
+                y[0]
             )
 
         model = exponential(
             x=x,
             y=y,
+            use_offset=self.use_offset,
+            fixed_offset=fixed_offset,
         )
 
         y_pred = model(x)
@@ -143,7 +174,9 @@ class ExponentialFit(FitStrategy):
             x_dense=x_dense,
             y_dense=y_dense,
             fitted_model=model,
-            r_squared=float(r_squared),
+            r_squared=float(
+                r_squared
+            ),
             rmse=rmse,
             confidence_score=confidence_score,
         )
