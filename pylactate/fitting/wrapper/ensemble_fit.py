@@ -7,7 +7,7 @@ from pylactate.analysis.results import FitResult
 from pylactate.fitting.base import FitStrategy
 
 from pylactate.fitting.methods.polynomial_fit import PolynomialFit
-from pylactate.fitting.methods.cubicspline_fit import CubicSplineFit
+from pylactate.fitting.methods.logistic_fit import LogisticFit
 from pylactate.fitting.methods.pchip_fit import PchipFit
 
 
@@ -27,10 +27,9 @@ class EnsembleFit(FitStrategy):
             fit_methods
             if fit_methods is not None
             else [
-                CubicSplineFit(),
-                PolynomialFit(
-                    degree=3,
-                ),
+                LogisticFit(),
+                PolynomialFit(degree=2),
+                PolynomialFit(degree=3),
                 PchipFit()
             ]
         )
