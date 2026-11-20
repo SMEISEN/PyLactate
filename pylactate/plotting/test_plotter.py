@@ -37,6 +37,8 @@ class TestPlotter:
             fit_max - fit_min
         ) * 0.05
 
+        hr_x = []
+        hr_y = []
 
         fit_x = []
         fit_y = []
@@ -93,6 +95,11 @@ class TestPlotter:
 
                 fit_x.append(load)
                 fit_y.append(float(lactate))
+
+                hr_x.append(load)
+                hr_y.append(
+                    measurement.record.heart_rate
+                )
 
         load_unit = (
             measurements[0].load_unit
@@ -158,6 +165,45 @@ class TestPlotter:
         )
 
         fit_result = analysis.fit_result
+
+        # Herzfrequenz auf Laktatskala transformieren
+
+        l0 = fit_y[0]
+        l1 = fit_y[-1]
+
+        h0 = hr_y[0]
+        h1 = hr_y[-1]
+
+        scale = (
+            (l1 - l0)
+            / (h1 - h0)
+        )
+
+        hr_y_scaled = [
+            l0 + (hr - h0) * scale
+            for hr in hr_y
+        ]
+
+        hr_ax = ax.twinx()
+
+        hr_ax.plot(
+            hr_x,
+            hr_y_scaled,
+            color="tab:red",
+            linewidth=1.5,
+            alpha=0.7,
+            zorder=3,
+        )
+
+        hr_ax.scatter(
+            hr_x,
+            hr_y_scaled,
+            color="tab:red",
+            marker="x",
+            s=60,
+            label="Herzfrequenz",
+            zorder=4,
+        )
 
         # Fitkurve
         ax.plot(
@@ -424,6 +470,39 @@ class TestPlotter:
                     alpha=0.15,
                     zorder=0,
                 )
+
+        hr_ax.set_ylim(
+            ax.get_ylim()
+        )
+
+        # Erst jetzt sind die endgültigen
+        # Achsenlimits bekannt.
+
+        lactate_ticks = ax.get_yticks()
+
+        hr_ticks = [
+            h0 + (tick - l0) * (h1 - h0) / (l1 - l0)
+            for tick in lactate_ticks
+        ]
+
+        hr_ax.set_ylim(
+            ax.get_ylim()
+        )
+
+        hr_ax.set_yticks(
+            lactate_ticks
+        )
+
+        hr_ax.set_yticklabels(
+            [
+                f"{tick:.0f}"
+                for tick in hr_ticks
+            ]
+        )
+
+        hr_ax.set_ylabel(
+            "Herzfrequenz [bpm]"
+        )
 
         handles, labels = (
             ax.get_legend_handles_labels()

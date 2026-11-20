@@ -58,12 +58,14 @@ def nearest_heart_rate(
 def build_threshold(
     method_name: str,
     load: float,
+    load_unit: str,
     lactate: float,
     heart_rate: float | None,
 ) -> ThresholdResult:
     return ThresholdResult(
         method_name=method_name,
         load=load,
+        load_unit=load_unit,
         lactate=lactate,
         heart_rate=heart_rate,
     )

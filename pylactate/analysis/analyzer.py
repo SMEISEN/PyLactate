@@ -87,9 +87,14 @@ class Analyzer:
             ),
         )
 
+        load_unit = (
+            self.context.session.measurements[0].load_unit
+        )
+
         self._analysis = TestAnalysis(
             fit_analyses=fit_analyses,
             selected_fit=selected_fit,
+            load_unit=load_unit,
         )
 
         return self._analysis

@@ -38,10 +38,16 @@ class ThresholdMethod(ABC):
         load: float,
         lactate: float,
     ) -> ThresholdResult:
+        load_unit = (
+            context.session
+            .measurements[0]
+            .load_unit
+        )
         return ThresholdResult(
             method_name=self.name,
             threshold_type=self.threshold_type,
             load=load,
+            load_unit=load_unit,
             lactate=lactate,
             heart_rate=self.interpolate_heart_rate(
                 context=context,

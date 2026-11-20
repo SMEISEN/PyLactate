@@ -15,6 +15,8 @@ class ThresholdResult:
 
     load: float
 
+    load_unit: str
+
     lactate: float
 
     heart_rate: float | None
@@ -34,6 +36,57 @@ class ThresholdResult:
     simulated_loads: list[float] | None = None
     simulated_lactates: list[float] | None = None
     simulated_heart_rates: list[float] | None = None
+
+    @property
+    def pace(self) -> float | None:
+
+        if self.load_unit != "km/h":
+            return None
+
+        return 60 / self.load
+
+    @property
+    def pace_string(self) -> str | None:
+
+        if self.load_unit != "km/h":
+            return None
+
+        pace = 60 / self.load
+
+        minutes = int(pace)
+
+        seconds = round(
+            (pace - minutes) * 60
+        )
+
+        if seconds == 60:
+            minutes += 1
+            seconds = 0
+
+        return (
+            f"{minutes}:{seconds:02d}"
+        )
+
+    @property
+    def load_string(self) -> str:
+
+        if self.load_unit == "km/h":
+            return (
+                f"{self.load:.2f} km/h "
+                f"({self.pace_string} min/km)"
+            )
+
+        return f"{self.load:.1f} W"
+
+    @property
+    def load_label(self) -> str:
+
+        if self.load_unit == "km/h":
+            return (
+                "Geschwindigkeit [km/h]"
+            )
+
+        return "Leistung [W]"
 
 
 @dataclass(slots=True)
@@ -89,13 +142,37 @@ class TestAnalysis:
 
     selected_fit: FitAnalysis
 
+    load_unit: str
+
+    @property
+    def load_label(self) -> str:
+
+        if self.load_unit == "km/h":
+            return "Geschwindigkeit [km/h]"
+
+        return "Leistung [W]"
+
 
 @dataclass(slots=True)
 class ThresholdComparisonResult:
-    thresholds: list[ThresholdResult]
+    reference: ThresholdResult
+    comparison: ThresholdResult
+
+    delta_load: float
+    delta_lactate: float
+
+    delta_heart_rate: float | None = None
+
+    delta_load_std: float | None = None
+
+    delta_load_ci_lower: float | None = None
+    delta_load_ci_upper: float | None = None
+
+    overlap_coefficient: float | None = None
 
 
 @dataclass(slots=True)
 class ComparisonResult:
+
     lt1: ThresholdComparisonResult
     lt2: ThresholdComparisonResult
