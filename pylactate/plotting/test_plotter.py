@@ -1,7 +1,12 @@
 from __future__ import annotations
 
-import matplotlib.pyplot as plt
 import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.colors import (
+    ListedColormap,
+    BoundaryNorm,
+)
+from matplotlib.cm import ScalarMappable
 
 from pylactate.analysis.context import AnalysisContext
 from pylactate.analysis.results import FitAnalysis
@@ -96,10 +101,22 @@ class TestPlotter:
                 fit_x.append(load)
                 fit_y.append(float(lactate))
 
-                hr_x.append(load)
-                hr_y.append(
+                heart_rate = (
                     measurement.record.heart_rate
                 )
+
+                if heart_rate is not None:
+                    try:
+                        heart_rate = float(heart_rate)
+                    except (TypeError, ValueError):
+                        heart_rate = None
+
+                if (
+                    heart_rate is not None
+                    and np.isfinite(heart_rate)
+                ):
+                    hr_x.append(load)
+                    hr_y.append(heart_rate)
 
         load_unit = (
             measurements[0].load_unit
@@ -166,44 +183,40 @@ class TestPlotter:
 
         fit_result = analysis.fit_result
 
-        # Herzfrequenz auf Laktatskala transformieren
-
-        l0 = fit_y[0]
-        l1 = fit_y[-1]
-
-        h0 = hr_y[0]
-        h1 = hr_y[-1]
-
-        scale = (
-            (l1 - l0)
-            / (h1 - h0)
-        )
-
-        hr_y_scaled = [
-            l0 + (hr - h0) * scale
-            for hr in hr_y
-        ]
-
+        # Herzfrequenz direkt in bpm auf einer unabhängigen rechten Y-Achse darstellen.
         hr_ax = ax.twinx()
 
-        hr_ax.plot(
-            hr_x,
-            hr_y_scaled,
-            color="tab:red",
-            linewidth=1.5,
-            alpha=0.7,
-            zorder=3,
-        )
+        if hr_x:
+            hr_ax.plot(
+                hr_x,
+                hr_y,
+                color="tab:red",
+                linewidth=1.5,
+                alpha=0.7,
+                zorder=3,
+            )
 
-        hr_ax.scatter(
-            hr_x,
-            hr_y_scaled,
-            color="tab:red",
-            marker="x",
-            s=60,
-            label="Herzfrequenz",
-            zorder=4,
-        )
+            hr_ax.scatter(
+                hr_x,
+                hr_y,
+                color="tab:red",
+                marker="x",
+                s=60,
+                label="Herzfrequenz",
+                zorder=4,
+            )
+
+            hr_ax.set_ylabel(
+                "Herzfrequenz [bpm]",
+                color="tab:red",
+            )
+
+            hr_ax.tick_params(
+                axis="y",
+                colors="tab:red",
+            )
+        else:
+            hr_ax.set_visible(False)
 
         # Fitkurve
         ax.plot(
@@ -385,6 +398,23 @@ class TestPlotter:
             alpha=0.3,
         )
 
+        # Achse auf den tatsächlichen Messbereich begrenzen.
+        x_min = float(
+            fit_result.x_dense[0]
+        )
+        x_max = float(
+            fit_result.x_dense[-1]
+        )
+
+        padding = (
+            x_max - x_min
+        ) * 0.05
+
+        ax.set_xlim(
+            x_min - padding,
+            x_max + padding,
+        )
+
         # Pace-Achse nur für km/h
         if load_unit.lower() == "km/h":
 
@@ -471,63 +501,296 @@ class TestPlotter:
                     zorder=0,
                 )
 
-        hr_ax.set_ylim(
-            ax.get_ylim()
-        )
+        # Die HF-Achse so ausrichten, dass die Herzfrequenzlinie
+        # im sichtbaren Plot stets oberhalb der Laktat-Fitkurve liegt.
+        if len(hr_x) >= 2:
+            hr_points = sorted(
+                zip(hr_x, hr_y),
+                key=lambda point: point[0],
+            )
 
-        # Erst jetzt sind die endgültigen
-        # Achsenlimits bekannt.
+            sorted_hr_x = np.asarray(
+                [
+                    point[0]
+                    for point in hr_points
+                ],
+                dtype=float,
+            )
+            sorted_hr_y = np.asarray(
+                [
+                    point[1]
+                    for point in hr_points
+                ],
+                dtype=float,
+            )
 
-        lactate_ticks = ax.get_yticks()
+            fit_dense_x = np.asarray(
+                fit_result.x_dense,
+                dtype=float,
+            )
+            fit_dense_y = np.asarray(
+                fit_result.y_dense,
+                dtype=float,
+            )
 
-        hr_ticks = [
-            h0 + (tick - l0) * (h1 - h0) / (l1 - l0)
-            for tick in lactate_ticks
-        ]
+            # Nur den Bereich verwenden, in dem eine tatsächliche
+            # HF-Interpolation möglich ist.
+            overlap_mask = (
+                (fit_dense_x >= sorted_hr_x[0])
+                & (fit_dense_x <= sorted_hr_x[-1])
+            )
 
-        hr_ax.set_ylim(
-            ax.get_ylim()
-        )
-
-        hr_ax.set_yticks(
-            lactate_ticks
-        )
-
-        hr_ax.set_yticklabels(
-            [
-                f"{tick:.0f}"
-                for tick in hr_ticks
+            comparison_x = fit_dense_x[
+                overlap_mask
             ]
+            comparison_lactate = fit_dense_y[
+                overlap_mask
+            ]
+
+            if comparison_x.size:
+                comparison_hr = np.interp(
+                    comparison_x,
+                    sorted_hr_x,
+                    sorted_hr_y,
+                )
+
+                lactate_axis_min, lactate_axis_max = (
+                    ax.get_ylim()
+                )
+
+                lactate_axis_range = (
+                    lactate_axis_max
+                    - lactate_axis_min
+                )
+
+                if lactate_axis_range > 0:
+                    # Gewünschter vertikaler Abstand in Relation
+                    # zur Höhe der Zeichenfläche.
+                    visual_gap = 0.04
+
+                    lactate_positions = (
+                        (
+                            comparison_lactate
+                            - lactate_axis_min
+                        )
+                        / lactate_axis_range
+                        + visual_gap
+                    )
+
+                    # Werte unmittelbar am oberen Rand können nicht
+                    # allein durch Absenken von HF-ymin übertroffen werden.
+                    valid_mask = (
+                        lactate_positions < 0.98
+                    )
+
+                    if np.any(valid_mask):
+                        comparison_hr = comparison_hr[
+                            valid_mask
+                        ]
+                        lactate_positions = (
+                            lactate_positions[
+                                valid_mask
+                            ]
+                        )
+
+                        _, current_hr_max = (
+                            hr_ax.get_ylim()
+                        )
+
+                        # Für jeden Vergleichspunkt das höchste zulässige
+                        # ymin bestimmen. Der kleinste Wert erfüllt alle
+                        # Bedingungen gleichzeitig.
+                        required_hr_mins = (
+                            (
+                                comparison_hr
+                                - lactate_positions
+                                * current_hr_max
+                            )
+                            / (
+                                1.0
+                                - lactate_positions
+                            )
+                        )
+
+                        required_hr_min = float(
+                            np.min(required_hr_mins)
+                        )
+
+                        current_hr_min, _ = (
+                            hr_ax.get_ylim()
+                        )
+
+                        hr_ax.set_ylim(
+                            min(
+                                current_hr_min,
+                                required_hr_min,
+                            ),
+                            current_hr_max,
+                        )
+
+        # Diskrete HF-Zonen neben der Herzfrequenzachse
+        lt1_results = analysis.thresholds.get(
+            ThresholdType.LT1,
+            [],
+        )
+        lt2_results = analysis.thresholds.get(
+            ThresholdType.LT2,
+            [],
         )
 
-        hr_ax.set_ylabel(
-            "Herzfrequenz [bpm]"
-        )
+        if (
+            len(lt1_results) == 1
+            and len(lt2_results) == 1
+            and len(hr_x) >= 2
+        ):
+            lt1 = lt1_results[0]
+            lt2 = lt2_results[0]
 
-        handles, labels = (
+            hr_lt1 = float(
+                np.interp(
+                    lt1.load,
+                    sorted_hr_x,
+                    sorted_hr_y,
+                )
+            )
+            hr_lt2 = float(
+                np.interp(
+                    lt2.load,
+                    sorted_hr_x,
+                    sorted_hr_y,
+                )
+            )
+
+            # LT1 und LT2 bilden die physiologisch begründeten
+            # Hauptgrenzen. REC/GA1 und GA2/SST sind transparente
+            # Coaching-Unterteilungen innerhalb dieser Domänen.
+            lt1_lt2_range = hr_lt2 - hr_lt1
+
+            ga1_start = 0.9 * hr_lt1
+            # ga1_start = 0.9 * hr_lt1 - 15.0
+            sst_start = hr_lt1 + 0.50 * lt1_lt2_range
+
+            hr_axis_min, hr_axis_max = hr_ax.get_ylim()
+
+            bounds = [
+                hr_axis_min,
+                ga1_start,
+                hr_lt1,
+                sst_start,
+                hr_lt2,
+                hr_axis_max,
+            ]
+
+            # Nur zeichnen, wenn alle Grenzen streng aufsteigend sind.
+            if all(
+                lower < upper
+                for lower, upper in zip(
+                    bounds,
+                    bounds[1:],
+                )
+            ):
+                cmap = ListedColormap(
+                    [
+                        "#9e9e9e",  # REC
+                        "#2196f3",  # GA1
+                        "#4caf50",  # GA2
+                        "#ffeb3b",  # SST
+                        "#f44336",  # THR+
+                    ]
+                )
+
+                norm = BoundaryNorm(
+                    bounds,
+                    cmap.N,
+                    clip=True,
+                )
+
+                scalar_mappable = ScalarMappable(
+                    norm=norm,
+                    cmap=cmap,
+                )
+                scalar_mappable.set_array([])
+
+                cbar = fig.colorbar(
+                    scalar_mappable,
+                    ax=hr_ax,
+                    boundaries=bounds,
+                    spacing="proportional",
+                    pad=0.12,
+                    fraction=0.04,
+                )
+
+                zone_centers = [
+                    (lower + upper) / 2.0
+                    for lower, upper in zip(
+                        bounds,
+                        bounds[1:],
+                    )
+                ]
+
+                cbar.set_ticks(
+                    zone_centers
+                )
+                cbar.set_ticklabels(
+                    [
+                        "REC",
+                        "GA1",
+                        "GA2",
+                        "SST",
+                        "THR+",
+                    ]
+                )
+
+                # Bereichsnamen rechts anzeigen.
+                cbar.ax.yaxis.set_ticks_position(
+                    "right"
+                )
+                cbar.ax.yaxis.set_label_position(
+                    "right"
+                )
+
+                # Herzfrequenzwerte an den Zonengrenzen links anzeigen.
+                boundary_ax = cbar.ax.secondary_yaxis(
+                    "left",
+                    functions=(
+                        lambda value: value,
+                        lambda value: value,
+                    ),
+                )
+
+                boundary_ax.set_yticks(
+                    bounds
+                )
+
+                boundary_ax.set_yticklabels(
+                    [
+                        f"{value:.0f}"
+                        for value in bounds
+                    ]
+                )
+
+                boundary_ax.tick_params(
+                    axis="y",
+                    colors="tab:red",
+                    labelsize=9,
+                )
+
+                cbar.set_label(
+                    "HF-Zonen"
+                )  
+
+        ax_handles, ax_labels = (
             ax.get_legend_handles_labels()
         )
+        hr_handles, hr_labels = (
+            hr_ax.get_legend_handles_labels()
+        )
+
+        handles = ax_handles + hr_handles
+        labels = ax_labels + hr_labels
 
         unique = dict(
             zip(labels, handles)
-        )
-
-        # Achse auf tatsächlichen Messbereich begrenzen
-        x_min = float(
-            fit_result.x_dense[0]
-        )
-
-        x_max = float(
-            fit_result.x_dense[-1]
-        )
-
-        padding = (
-            x_max - x_min
-        ) * 0.05
-
-        ax.set_xlim(
-            x_min - padding,
-            x_max + padding,
         )
 
         ax.legend(
