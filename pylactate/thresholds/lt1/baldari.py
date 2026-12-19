@@ -9,17 +9,21 @@ from pylactate.analysis.selector import MeasurementSelector
 from pylactate.thresholds.base import LT1Method
 
 
-class BaldariMethod(LT1Method):
+class FirstStepRise05Method(LT1Method):
     """
-    Baldari LT1.
+    Ermittelt den ersten Belastungspunkt, an dem
+    die Laktatkonzentration gegenüber der
+    vorherigen Belastungsstufe um mindestens
+    0.5 mmol/l ansteigt.
 
-    Definiert LT1 als den ersten Belastungspunkt,
-    an dem der Laktatanstieg gegenüber dem
-    vorangehenden Messpunkt mindestens
-    0.5 mmol/l beträgt.
+    Die Methode verwendet diskrete Messpunkte.
+
+    Das Ergebnis ist abhängig von der
+    Belastungsstufenbreite und stellt keine
+    validierte individuelle LT1 dar.
     """
 
-    name = "Baldari"
+    name = "First Step Rise +0.5 mmol/l"
 
     def __init__(self):
         super().__init__()

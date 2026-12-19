@@ -11,8 +11,8 @@ from pylactate.thresholds.base import (
     LT1Method,
     LT2Method,
 )
-from pylactate.thresholds.lt1.baseline05 import (
-    Baseline05Method,
+from pylactate.thresholds.lt1.dickhuth import (
+    MinimumLactateEquivalentMethod,
 )
 from pylactate.thresholds.utils import (
     first_crossing,
@@ -42,7 +42,7 @@ class DickhuthMethod(LT2Method):
         self.lt1_method = (
             lt1_method
             if lt1_method is not None
-            else Baseline05Method()
+            else MinimumLactateEquivalentMethod()
         )
 
     def calculate(
