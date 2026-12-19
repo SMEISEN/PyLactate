@@ -3,6 +3,7 @@ from typing import Any
 
 import numpy as np
 
+from pylactate.analysis.context import AnalysisContext
 from pylactate.model.enums import ThresholdType
 
 
@@ -115,6 +116,8 @@ class FitResult:
 
     simulation_results: list["FitResult"] | None = None
 
+    simulation_samples: list["MonteCarloSample"] | None = None
+
 
 @dataclass(slots=True)
 class FitAnalysis:
@@ -170,9 +173,18 @@ class ThresholdComparisonResult:
 
     overlap_coefficient: float | None = None
 
+    simulated_delta_loads: list[float] | None = None
+
 
 @dataclass(slots=True)
 class ComparisonResult:
 
     lt1: ThresholdComparisonResult
     lt2: ThresholdComparisonResult
+
+
+@dataclass(slots=True)
+class MonteCarloSample:
+
+    context: AnalysisContext
+    fit_result: FitResult

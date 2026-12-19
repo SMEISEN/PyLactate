@@ -65,7 +65,7 @@ class Analyzer:
                 ],
             }
 
-            if fit_result.simulation_results:
+            if fit_result.simulation_samples:
 
                 self._calculate_threshold_statistics(
                     context=self.context,
@@ -157,12 +157,12 @@ class Analyzer:
 
                 simulated_results = []
 
-                for simulation_fit in fit_result.simulation_results:
+                for sample in fit_result.simulation_samples:
 
                     try:
                         result = method.calculate(
-                            context,
-                            simulation_fit,
+                            sample.context,
+                            sample.fit_result,
                         )
 
                     except ValueError:

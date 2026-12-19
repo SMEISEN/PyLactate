@@ -66,11 +66,11 @@ class TestComparison:
         self._comparison = ComparisonResult(
             lt1=self._compare_threshold(
                 threshold_type=ThresholdType.LT1,
-                method_name=self.lt1_method.__name__,
+                method_name=self.lt1_method().name,
             ),
             lt2=self._compare_threshold(
                 threshold_type=ThresholdType.LT2,
-                method_name=self.lt2_method.__name__,
+                method_name=self.lt2_method().name,
             ),
         )
 
@@ -154,23 +154,40 @@ class TestComparison:
         ):
             return
 
-        sample_count = min(
-            len(reference.simulated_loads),
-            len(comparison.simulated_loads),
-        )
-
         reference_loads = np.asarray(
-            reference.simulated_loads[:sample_count]
+            reference.simulated_loads,
+            dtype=float,
         )
 
         comparison_loads = np.asarray(
-            comparison.simulated_loads[:sample_count]
+            comparison.simulated_loads,
+            dtype=float,
         )
 
-        delta_samples = (
-            comparison_loads
-            - reference_loads
+        # Unabhängige Monte-Carlo-Stichproben
+        rng = np.random.default_rng(42)
+
+        n_samples = 10000
+
+        reference_samples = rng.choice(
+            reference_loads,
+            size=n_samples,
+            replace=True,
         )
+
+        comparison_samples = rng.choice(
+            comparison_loads,
+            size=n_samples,
+            replace=True,
+        )
+
+        # Monte-Carlo-Differenzen im Ergebnis speichern
+        delta_samples = (
+            comparison_samples
+            - reference_samples
+        )
+
+        result.simulated_delta_loads = delta_samples.tolist()
 
         result.delta_load_std = float(
             np.std(delta_samples)
@@ -273,7 +290,17 @@ class TestComparison:
                 f"Keine {threshold_type.name}-Thresholds vorhanden."
             )
 
-        return thresholds[0]
+        for threshold in thresholds:
+
+            if threshold.method_name == method_name:
+                return threshold
+
+        raise ValueError(
+            f"Schwellenmethode '{method_name}' "
+            f"für {threshold_type.name} nicht gefunden. "
+            f"Verfügbare Methoden: "
+            f"{[t.method_name for t in thresholds]}"
+        )
 
     def print(self) -> None:
         """
@@ -467,26 +494,15 @@ class TestComparison:
         comparison: ThresholdComparisonResult,
     ) -> None:
 
-        if (
-            not comparison.reference.simulated_loads
-            or not comparison.comparison.simulated_loads
-        ):
+        if not comparison.simulated_delta_loads:
             ax.set_title(
                 f"{title}\nKeine Monte-Carlo-Daten"
             )
             return
 
-        reference = np.asarray(
-            comparison.reference.simulated_loads
-        )
-
-        comparison_loads = np.asarray(
-            comparison.comparison.simulated_loads
-        )
-
-        delta = (
-            comparison_loads
-            - reference
+        delta = np.asarray(
+            comparison.simulated_delta_loads,
+            dtype=float,
         )
 
         padding = (
@@ -510,19 +526,8 @@ class TestComparison:
             np.mean(delta)
         )
 
-        ci_lower = float(
-            np.percentile(
-                delta,
-                2.5,
-            )
-        )
-
-        ci_upper = float(
-            np.percentile(
-                delta,
-                97.5,
-            )
-        )
+        ci_lower = comparison.delta_load_ci_lower
+        ci_upper = comparison.delta_load_ci_upper
 
         ax.plot(
             x,

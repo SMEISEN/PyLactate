@@ -5,7 +5,10 @@ from dataclasses import replace
 import numpy as np
 
 from pylactate.analysis.context import AnalysisContext
-from pylactate.analysis.results import FitResult
+from pylactate.analysis.results import (
+    FitResult,
+    MonteCarloSample,
+)
 from pylactate.fitting.base import FitStrategy
 from pylactate.fitting.sigma.sigma_models import (
     SigmaFunction,
@@ -61,6 +64,8 @@ class MonteCarloFit(FitStrategy):
         simulation_curves: list[np.ndarray] = []
 
         simulation_results: list[FitResult] = []
+
+        simulation_samples: list[MonteCarloSample] = []
 
         reference_result: FitResult | None = None
 
@@ -127,6 +132,13 @@ class MonteCarloFit(FitStrategy):
                 result
             )
 
+            simulation_samples.append(
+                MonteCarloSample(
+                    context=simulated_context,
+                    fit_result=result,
+                )
+            )
+
             if reference_result is None:
                 reference_result = result
 
@@ -172,4 +184,5 @@ class MonteCarloFit(FitStrategy):
             lower_band=lower_band,
             upper_band=upper_band,
             simulation_results=simulation_results,
+            simulation_samples=simulation_samples,
         )

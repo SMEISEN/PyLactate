@@ -207,30 +207,27 @@ class ConsensusMethod(ThresholdMethod):
             dtype=float,
         )
 
+        # Konsensleistung bestimmen
         load = float(
             np.median(loads)
         )
 
+        # Laktat aus der Fitkurve interpolieren
         lactate = float(
-            np.median(lactates)
-        )
-
-        heart_rate = (
-            float(
-                np.median(
-                    heart_rates
-                )
+            np.interp(
+                load,
+                fit_result.x_dense,
+                fit_result.y_dense,
             )
-            if len(heart_rates) > 0
-            else None
         )
 
+        # Ergebnis erzeugen
+        # create_result interpoliert bereits
+        # die Herzfrequenz bei dieser Leistung.
         result = self.create_result(
             context=context,
             load=load,
             lactate=lactate,
         )
-
-        result.heart_rate = heart_rate
 
         return result
