@@ -9,11 +9,26 @@ from pylactate.analysis.results import (
     TestAnalysis,
     ThresholdResult,
 )
+from pylactate.fitting.wrapper.ensemble_fit import EnsembleFit
+from pylactate.fitting.wrapper.monte_carlo_fit import MonteCarloFit
 from pylactate.plotting.test_plotter import TestPlotter
 from pylactate.fitting.base import FitStrategy
 from pylactate.model.enums import ThresholdType
 from pylactate.thresholds.base import LT1Method, LT2Method
-
+from pylactate.thresholds.lt1 import (
+    Baseline05Method,
+    Baseline10Method,
+    FirstStepRise05Method,
+    Fixed2Method,
+    LogLogMethod,
+    MinimumLactateEquivalentMethod,
+)
+from pylactate.thresholds.lt2 import (
+    DickhuthMethod,
+    DmaxMethod,
+    Fixed4Method,
+    ModifiedDmaxMethod,
+)
 
 @dataclass(slots=True)
 class Analyzer:
@@ -27,16 +42,57 @@ class Analyzer:
 
     context: AnalysisContext
 
-    fit_methods: list[FitStrategy]
+    fit_methods: list[FitStrategy] | None = None
 
-    lt1_methods: list[LT1Method]
+    lt1_methods: list[LT1Method] | None = None
 
-    lt2_methods: list[LT2Method]
+    lt2_methods: list[LT2Method] | None = None
 
     _analysis: TestAnalysis | None = field(
         init=False,
         default=None,
     )
+
+    def __post_init__(self) -> None:
+
+        if self.fit_methods is None:
+            self.fit_methods = self._default_fit_methods()
+
+        if self.lt1_methods is None:
+            self.lt1_methods = self._default_lt1_methods()
+
+        if self.lt2_methods is None:
+            self.lt2_methods = self._default_lt2_methods()
+
+    @staticmethod
+    def _default_fit_methods() -> list[FitStrategy]:
+        return [
+            MonteCarloFit(
+                fit_method=EnsembleFit()
+            ),
+        ]
+
+
+    @staticmethod
+    def _default_lt1_methods() -> list[LT1Method]:
+        return [
+            Baseline05Method(),
+            Baseline10Method(),
+            FirstStepRise05Method(),
+            Fixed2Method(),
+            LogLogMethod(),
+            MinimumLactateEquivalentMethod(),
+        ]
+
+
+    @staticmethod
+    def _default_lt2_methods() -> list[LT2Method]:
+        return [
+            DickhuthMethod(),
+            DmaxMethod(),
+            Fixed4Method(),
+            ModifiedDmaxMethod(),
+        ]
 
     def run(self) -> TestAnalysis:
 
