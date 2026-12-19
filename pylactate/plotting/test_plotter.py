@@ -30,12 +30,14 @@ class TestPlotter:
             )
         )
 
+        fit_result = analysis.fit_result
+
         fit_min = float(
-            analysis.fit_result.x_dense[0]
+            fit_result.x_dense[0]
         )
 
         fit_max = float(
-            analysis.fit_result.x_dense[-1]
+            fit_result.x_dense[-1]
         )
 
         preload_offset = (
@@ -124,9 +126,41 @@ class TestPlotter:
             else ""
         )
 
+        load_unit_normalized = load_unit.lower()
+
         fig, ax = plt.subplots(
             figsize=(12, 7)
         )
+
+        lt1_results = analysis.thresholds.get(
+            ThresholdType.LT1, []
+        )
+        lt2_results = analysis.thresholds.get(
+            ThresholdType.LT2, []
+        )
+
+        has_single_thresholds = (
+            len(lt1_results) == 1
+            and len(lt2_results) == 1
+        )
+
+        zone_names = (
+            "REC",
+            "GA1",
+            "GA2",
+            "SST",
+            "THR+",
+        )
+
+        zone_colors = (
+            "#9e9e9e",
+            "#2196f3",
+            "#4caf50",
+            "#ffeb3b",
+            "#f44336",
+        )
+
+        zone_cmap = ListedColormap(zone_colors)
 
         def speed_to_pace(
             speed: float,
@@ -180,8 +214,6 @@ class TestPlotter:
             label="Preload / Low / High",
             zorder=5,
         )
-
-        fit_result = analysis.fit_result
 
         # Herzfrequenz direkt in bpm auf einer unabhängigen rechten Y-Achse darstellen.
         hr_ax = ax.twinx()
@@ -275,20 +307,6 @@ class TestPlotter:
             + 4
         )
 
-        show_ci_bands = (
-            len(
-                analysis.thresholds[
-                    ThresholdType.LT1
-                ]
-            ) == 1
-            and
-            len(
-                analysis.thresholds[
-                    ThresholdType.LT2
-                ]
-            ) == 1
-        )
-
         for threshold_type, results in (
             analysis.thresholds.items()
         ):
@@ -304,49 +322,26 @@ class TestPlotter:
                     idx % len(markers)
                 ]
 
-                if load_unit.lower() == "km/h":
+                label = (
+                    f"{result.method_name:<{max_name_length}}"
+                    f"{result.load:.1f}"
+                )
 
-                    pace = speed_to_pace(
-                        result.load
+                if (
+                    result.load_ci_lower is not None
+                    and result.load_ci_upper is not None
+                ):
+                    label += (
+                        f" ({result.load_ci_lower:.1f}"
+                        f"-{result.load_ci_upper:.1f})"
                     )
 
-                    if (
-                        result.load_ci_lower is not None
-                        and result.load_ci_upper is not None
-                    ):
-                        label = (
-                            f"{result.method_name:<{max_name_length}}"
-                            f"{result.load:.1f}"
-                            f" ({result.load_ci_lower:.1f}"
-                            f"-{result.load_ci_upper:.1f}) "
-                            f"km/h [{pace}]"
-                        )
-                    else:
-                        label = (
-                            f"{result.method_name:<{max_name_length}}"
-                            f"{result.load:.1f} "
-                            f"km/h [{pace}]"
-                        )
+                label += f" {load_unit}"
 
-                else:
-
-                    if (
-                        result.load_ci_lower is not None
-                        and result.load_ci_upper is not None
-                    ):
-                        label = (
-                            f"{result.method_name:<{max_name_length}}"
-                            f"{result.load:.1f}"
-                            f" ({result.load_ci_lower:.1f}"
-                            f"-{result.load_ci_upper:.1f}) "
-                            f"{load_unit}"
-                        )
-                    else:
-                        label = (
-                            f"{result.method_name:<{max_name_length}}"
-                            f"{result.load:.1f} "
-                            f"{load_unit}"
-                        )
+                if load_unit_normalized  == "km/h":
+                    label += (
+                        f" [{speed_to_pace(result.load)}]"
+                    )
 
                 ax.scatter(
                     result.load,
@@ -361,7 +356,7 @@ class TestPlotter:
                 )
 
                 if (
-                    show_ci_bands
+                    has_single_thresholds
                     and result.load_ci_lower is not None
                     and result.load_ci_upper is not None
                 ):
@@ -399,24 +394,14 @@ class TestPlotter:
         )
 
         # Achse auf den tatsächlichen Messbereich begrenzen.
-        x_min = float(
-            fit_result.x_dense[0]
-        )
-        x_max = float(
-            fit_result.x_dense[-1]
-        )
-
-        padding = (
-            x_max - x_min
-        ) * 0.05
 
         ax.set_xlim(
-            x_min - padding,
-            x_max + padding,
+            fit_min - preload_offset,
+            fit_max + preload_offset,
         )
 
         # Pace-Achse nur für km/h
-        if load_unit.lower() == "km/h":
+        if load_unit_normalized == "km/h":
 
             def kmh_to_pace(
                 speed,
@@ -629,18 +614,10 @@ class TestPlotter:
                         )
 
         # Diskrete HF-Zonen neben der Herzfrequenzachse
-        lt1_results = analysis.thresholds.get(
-            ThresholdType.LT1,
-            [],
-        )
-        lt2_results = analysis.thresholds.get(
-            ThresholdType.LT2,
-            [],
-        )
+        valid_zones = False
 
         if (
-            len(lt1_results) == 1
-            and len(lt2_results) == 1
+            has_single_thresholds
             and len(hr_x) >= 2
         ):
             lt1 = lt1_results[0]
@@ -689,25 +666,17 @@ class TestPlotter:
                     bounds[1:],
                 )
             ):
-                cmap = ListedColormap(
-                    [
-                        "#9e9e9e",  # REC
-                        "#2196f3",  # GA1
-                        "#4caf50",  # GA2
-                        "#ffeb3b",  # SST
-                        "#f44336",  # THR+
-                    ]
-                )
+                valid_zones = True
 
                 norm = BoundaryNorm(
                     bounds,
-                    cmap.N,
+                    zone_cmap.N,
                     clip=True,
                 )
 
                 scalar_mappable = ScalarMappable(
                     norm=norm,
-                    cmap=cmap,
+                    cmap=zone_cmap,
                 )
                 scalar_mappable.set_array([])
 
@@ -732,13 +701,7 @@ class TestPlotter:
                     zone_centers
                 )
                 cbar.set_ticklabels(
-                    [
-                        "REC",
-                        "GA1",
-                        "GA2",
-                        "SST",
-                        "THR+",
-                    ]
+                    zone_names
                 )
 
                 # Bereichsnamen rechts anzeigen.
@@ -777,7 +740,120 @@ class TestPlotter:
 
                 cbar.set_label(
                     "HF-Zonen"
-                )  
+                )
+
+        # Horizontale Leistungszonen
+        if (
+            load_unit_normalized == "w"
+            and valid_zones
+            and np.all(np.diff(sorted_hr_y) > 0)
+            and sorted_hr_y[0] <= ga1_start
+            and sst_start <= sorted_hr_y[-1]
+        ):
+            # Bereits berechnete HF-Zonengrenzen
+            # in Leistungswerte umrechnen.
+            ga1_load = np.interp(
+                ga1_start,
+                sorted_hr_y,
+                sorted_hr_x,
+            )
+
+            sst_load = np.interp(
+                sst_start,
+                sorted_hr_y,
+                sorted_hr_x,
+            )
+
+            load_bounds = [
+                ax.get_xlim()[0],
+                ga1_load,
+                lt1.load,
+                sst_load,
+                lt2.load,
+                ax.get_xlim()[1],
+            ]
+
+            if all(
+                lower < upper
+                for lower, upper in zip(
+                    load_bounds,
+                    load_bounds[1:],
+                )
+            ):
+
+                load_norm = BoundaryNorm(
+                    load_bounds,
+                    zone_cmap.N,
+                    clip=True,
+                )
+
+                load_mappable = ScalarMappable(
+                    norm=load_norm,
+                    cmap=zone_cmap,
+                )
+                load_mappable.set_array([])
+
+                # Eigene Achse mit identischer Breite
+                # wie die Hauptachse.
+                fig.canvas.draw()
+
+                position = ax.get_position()
+
+                load_cax = fig.add_axes(
+                    [
+                        position.x0,
+                        position.y0 - 0.14,
+                        position.width,
+                        0.025,
+                    ]
+                )
+
+                load_cbar = fig.colorbar(
+                    load_mappable,
+                    cax=load_cax,
+                    orientation="horizontal",
+                    boundaries=load_bounds,
+                    spacing="proportional",
+                )
+
+                # Wattwerte an den Zonengrenzen
+                load_cbar.set_ticks(
+                    load_bounds[1:-1]
+                )
+
+                load_cbar.set_ticklabels(
+                    [
+                        f"{value:.0f}"
+                        for value in load_bounds[1:-1]
+                    ]
+                )
+
+                load_cbar.ax.tick_params(
+                    axis="x",
+                    labelsize=9,
+                    length=3,
+                    pad=3,
+                )
+
+                for lower, upper, name in zip(
+                    load_bounds,
+                    load_bounds[1:],
+                    zone_names,
+                ):
+                    load_cbar.ax.text(
+                        (lower + upper) / 2.0,
+                        0.5,
+                        name,
+                        ha="center",
+                        va="center",
+                        fontsize=8,
+                        transform=load_cbar.ax.transData,
+                    )
+
+                load_cbar.set_label(
+                    "Leistungszonen [W]",
+                    labelpad=8,
+                )
 
         ax_handles, ax_labels = (
             ax.get_legend_handles_labels()
@@ -803,6 +879,6 @@ class TestPlotter:
             framealpha=0.95,
         )
 
-        plt.tight_layout()
+        # plt.tight_layout()
 
         plt.show()
