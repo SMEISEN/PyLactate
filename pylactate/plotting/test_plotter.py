@@ -742,21 +742,34 @@ class TestPlotter:
                     "HF-Zonen"
                 )
 
-        # Horizontale Leistungszonen
+        # Horizontale Leistungs- und Pace-Zonen
         if (
-            load_unit_normalized == "w"
+            load_unit_normalized in {"w", "km/h"}
             and valid_zones
+            and len(sorted_hr_y) >= 2
             and np.all(np.diff(sorted_hr_y) > 0)
-            and sorted_hr_y[0] <= ga1_start
             and sst_start <= sorted_hr_y[-1]
         ):
-            # Bereits berechnete HF-Zonengrenzen
-            # in Leistungswerte umrechnen.
-            ga1_load = np.interp(
-                ga1_start,
-                sorted_hr_y,
-                sorted_hr_x,
-            )
+            # REC/GA1-Grenze unterhalb des Messbereichs extrapolieren.
+            if ga1_start < sorted_hr_y[0]:
+                ga1_load = (
+                    sorted_hr_x[0]
+                    + (
+                        ga1_start - sorted_hr_y[0]
+                    )
+                    * (
+                        sorted_hr_x[1] - sorted_hr_x[0]
+                    )
+                    / (
+                        sorted_hr_y[1] - sorted_hr_y[0]
+                    )
+                )
+            else:
+                ga1_load = np.interp(
+                    ga1_start,
+                    sorted_hr_y,
+                    sorted_hr_x,
+                )
 
             sst_load = np.interp(
                 sst_start,
@@ -780,7 +793,6 @@ class TestPlotter:
                     load_bounds[1:],
                 )
             ):
-
                 load_norm = BoundaryNorm(
                     load_bounds,
                     zone_cmap.N,
@@ -793,8 +805,7 @@ class TestPlotter:
                 )
                 load_mappable.set_array([])
 
-                # Eigene Achse mit identischer Breite
-                # wie die Hauptachse.
+                # Colorbar an Hauptachse ausrichten.
                 fig.canvas.draw()
 
                 position = ax.get_position()
@@ -816,16 +827,35 @@ class TestPlotter:
                     spacing="proportional",
                 )
 
-                # Wattwerte an den Zonengrenzen
+                # Zonengrenzen formatieren.
+                boundary_values = load_bounds[1:-1]
+
+                if load_unit_normalized == "km/h":
+                    boundary_labels = [
+                        speed_to_pace(value)
+                        for value in boundary_values
+                    ]
+
+                    colorbar_label = (
+                        "Pace-Zonen [min/km]"
+                    )
+
+                else:
+                    boundary_labels = [
+                        f"{value:.0f}"
+                        for value in boundary_values
+                    ]
+
+                    colorbar_label = (
+                        "Leistungszonen [W]"
+                    )
+
                 load_cbar.set_ticks(
-                    load_bounds[1:-1]
+                    boundary_values
                 )
 
                 load_cbar.set_ticklabels(
-                    [
-                        f"{value:.0f}"
-                        for value in load_bounds[1:-1]
-                    ]
+                    boundary_labels
                 )
 
                 load_cbar.ax.tick_params(
@@ -835,6 +865,7 @@ class TestPlotter:
                     pad=3,
                 )
 
+                # Zonennamen innerhalb der Colorbar.
                 for lower, upper, name in zip(
                     load_bounds,
                     load_bounds[1:],
@@ -851,7 +882,7 @@ class TestPlotter:
                     )
 
                 load_cbar.set_label(
-                    "Leistungszonen [W]",
+                    colorbar_label,
                     labelpad=8,
                 )
 
