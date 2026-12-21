@@ -251,7 +251,3 @@ These are development commands, not a statement that all checks pass. The suppli
 ## License
 
 MIT License. See [`LICENSE`](LICENSE).
-
----
-
-*Documentation basis: the supplied `repository_export.txt` containing the package and test Python files. Non-Python repository files and runtime behavior were not fully audited.*
